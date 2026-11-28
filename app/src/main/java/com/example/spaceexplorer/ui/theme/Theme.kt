@@ -5,16 +5,26 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 private val SpaceColorScheme = darkColorScheme(
-    primary = SpacePurple,
-    secondary = SpaceBlue,
-    background = SpaceBackground,
-    surface = SpaceBlue
+    primary          = SpacePurple,
+    onPrimary        = OnSpaceWhite,
+    primaryContainer = SpaceSurface,
+    secondary        = SpaceBlue,
+    onSecondary      = OnSpaceWhite,
+    tertiary         = SpaceCyan,
+    background       = SpaceBackground,
+    onBackground     = OnSpaceWhite,
+    surface          = SpaceSurface,
+    onSurface        = OnSpaceWhite,
+    surfaceVariant   = SpaceSurfaceVar,
+    onSurfaceVariant = OnSpaceMuted,
+    error            = DangerRed
 )
 
 @Composable
 fun SpaceExplorerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = SpaceColorScheme,
-        content = content
+        typography  = Typography,
+        content     = content
     )
 }

@@ -1,0 +1,201 @@
+package com.example.spaceexplorer.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.spaceexplorer.ui.theme.*
+import com.example.spaceexplorer.ui.ui_elements.GradientCard
+import com.example.spaceexplorer.ui.ui_elements.SectionHeader
+import com.example.spaceexplorer.ui.ui_elements.SpaceCard
+
+@Composable
+fun HomeScreen(
+    onNavigateToAsteroids: () -> Unit,
+    onNavigateToWeather: () -> Unit,
+    onNavigateToPlanets: () -> Unit
+) {
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        // ── Header ────────────────────────────────────────────────────────
+        HeaderBanner()
+
+        // ── APOD card ─────────────────────────────────────────────────────
+        SectionHeader(title = "Astronomy Picture of the Day", icon = Icons.Filled.Star)
+        ApodCard()
+
+        // ── Quick access cards ────────────────────────────────────────────
+        SectionHeader(title = "Explore", icon = Icons.Filled.GridView)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            QuickAccessCard(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Star,
+                title = "Asteroids",
+                subtitle = "Near-Earth objects",
+                gradient = listOf(SpaceBlue.copy(alpha = 0.5f), SpaceSurface),
+                onClick = onNavigateToAsteroids
+            )
+            QuickAccessCard(
+                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Thunderstorm,
+                title = "Space\nWeather",
+                subtitle = "Solar activity",
+                gradient = listOf(SpacePurple.copy(alpha = 0.5f), SpaceSurface),
+                onClick = onNavigateToWeather
+            )
+        }
+        QuickAccessCard(
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Filled.Public,
+            title = "Planets",
+            subtitle = "Explore the 8 planets of our Solar System",
+            gradient = listOf(SpaceCyan.copy(alpha = 0.4f), SpaceSurface),
+            onClick = onNavigateToPlanets
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun HeaderBanner() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(130.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(SpacePurple, SpaceBlue, SpaceCyan)
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "🚀",
+                fontSize = 36.sp
+            )
+            Text(
+                text = "Space Explorer",
+                style = MaterialTheme.typography.headlineLarge,
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = "Discover the Universe",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApodCard() {
+    GradientCard(modifier = Modifier.fillMaxWidth()) {
+        // Static APOD placeholder (API in Part 3)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.radialGradient(
+                        listOf(SpaceBlue.copy(alpha = 0.6f), SpaceBackground)
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "🌌", fontSize = 48.sp)
+                Text(
+                    text = "Pillars of Creation",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Pillars of Creation — James Webb",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "2024-11-28",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "These towering columns of cosmic dust and gas, located in the Eagle Nebula 6,500 light-years away, are active star-forming regions beautifully captured by the James Webb Space Telescope.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun QuickAccessCard(
+    modifier: Modifier = Modifier,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    gradient: List<Color>,
+    onClick: () -> Unit
+) {
+    SpaceCard(
+        modifier = modifier.clickable { onClick() },
+        gradientColors = gradient
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = Color.White,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White.copy(alpha = 0.7f)
+        )
+    }
+}

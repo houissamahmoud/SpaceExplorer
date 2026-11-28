@@ -3,17 +3,16 @@ package com.example.spaceexplorer.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.example.spaceexplorer.ui.theme.SpaceExplorerTheme
+import com.example.spaceexplorer.ui.ui_elements.SpaceBottomNavBar
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -22,26 +21,32 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             SpaceExplorerTheme {
+                val navController = rememberNavController()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+
+                // Show bottom bar only on top-level screens
+                val showBottomBar = currentRoute in listOf(
+                    Screen.Home.route,
+                    Screen.AsteroidList.route,
+                    Screen.SpaceWeather.route,
+                    Screen.Planets.route
+                )
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Space Explorer",
-                            style = MaterialTheme.typography.headlineLarge
-                        )
-                        Text(
-                            text = "Space Explorer",
-                            modifier = Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                    Scaffold(
+                        bottomBar = {
+                            if (showBottomBar) {
+                                SpaceBottomNavBar(navController = navController)
+                            }
+                        }
+                    ) { _ ->
+                        // innerPadding is intentionally ignored; each screen manages its own
+                        // bottom spacing with an 80.dp Spacer to avoid being clipped by the nav bar.
+                        SpaceNavGraph(navController = navController)
                     }
                 }
             }
