@@ -10,18 +10,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.spaceexplorer.ui.model.Asteroid
-import com.example.spaceexplorer.ui.state_holder.AsteroidData
+import com.example.spaceexplorer.ui.state_holder.AsteroidListViewModel
 import com.example.spaceexplorer.ui.theme.*
+import com.example.spaceexplorer.ui.ui_elements.ErrorCard
+import com.example.spaceexplorer.ui.ui_elements.LoadingView
 import com.example.spaceexplorer.ui.ui_elements.SpaceCard
 
 @Composable
-fun AsteroidListScreen(onAsteroidClick: (String) -> Unit) {
+fun AsteroidListScreen(
+    onAsteroidClick: (String) -> Unit,
+    viewModel: AsteroidListViewModel = hiltViewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -34,7 +44,7 @@ fun AsteroidListScreen(onAsteroidClick: (String) -> Unit) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Upcoming close approaches",
+            text = "Upcoming close approaches from NASA NeoWs",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -42,14 +52,23 @@ fun AsteroidListScreen(onAsteroidClick: (String) -> Unit) {
         HazardLegend()
         Spacer(modifier = Modifier.height(12.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(AsteroidData.sampleAsteroids) { asteroid ->
-                AsteroidItem(
-                    asteroid = asteroid,
-                    onClick = { onAsteroidClick(asteroid.id) }
-                )
+        if (state.isLoading && state.asteroids.isEmpty()) {
+            LoadingView(message = "Recherche des astéroïdes géocroiseurs...")
+        } else {
+            state.errorMessage?.let { error ->
+                ErrorCard(message = error, onRetry = { viewModel.loadAsteroids() })
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(state.asteroids) { asteroid ->
+                    AsteroidItem(
+                        asteroid = asteroid,
+                        onClick = { onAsteroidClick(asteroid.id) }
+                    )
+                }
+                item { Spacer(modifier = Modifier.height(80.dp)) }
+            }
         }
     }
 }
@@ -124,7 +143,7 @@ private fun AsteroidItem(asteroid: Asteroid, onClick: () -> Unit) {
         ) {
             AsteroidStat(label = "Speed", value = "${"%,.0f".format(asteroid.relativeVelocityKmH)} km/h")
             AsteroidStat(label = "Distance", value = "${"%,.0f".format(asteroid.missDistanceKm)} km")
-            AsteroidStat(label = "Diameter", value = "${asteroid.estimatedDiameterMinKm}–${asteroid.estimatedDiameterMaxKm} km")
+            AsteroidStat(label = "Diameter", value = "${"%.3f".format(asteroid.estimatedDiameterMinKm)}–${"%.3f".format(asteroid.estimatedDiameterMaxKm)} km")
         }
         Spacer(modifier = Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

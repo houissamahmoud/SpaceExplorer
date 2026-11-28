@@ -13,17 +13,26 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Thunderstorm
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.example.spaceexplorer.domain.model.Apod
+import com.example.spaceexplorer.ui.state_holder.HomeViewModel
 import com.example.spaceexplorer.ui.theme.*
+import com.example.spaceexplorer.ui.ui_elements.ErrorCard
 import com.example.spaceexplorer.ui.ui_elements.GradientCard
+import com.example.spaceexplorer.ui.ui_elements.LoadingView
 import com.example.spaceexplorer.ui.ui_elements.SectionHeader
 import com.example.spaceexplorer.ui.ui_elements.SpaceCard
 
@@ -31,9 +40,11 @@ import com.example.spaceexplorer.ui.ui_elements.SpaceCard
 fun HomeScreen(
     onNavigateToAsteroids: () -> Unit,
     onNavigateToWeather: () -> Unit,
-    onNavigateToPlanets: () -> Unit
+    onNavigateToPlanets: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val scrollState = rememberScrollState()
+    val apodState by viewModel.apodState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -48,7 +59,17 @@ fun HomeScreen(
 
         // ── APOD card ─────────────────────────────────────────────────────
         SectionHeader(title = "Astronomy Picture of the Day", icon = Icons.Filled.Star)
-        ApodCard()
+
+        if (apodState.isLoading && apodState.apod == null) {
+            LoadingView(message = "Chargement de l'APOD NASA...")
+        } else {
+            apodState.errorMessage?.let { error ->
+                ErrorCard(message = error, onRetry = { viewModel.loadApod() })
+            }
+            apodState.apod?.let { apod ->
+                ApodCard(apod = apod)
+            }
+        }
 
         // ── Quick access cards ────────────────────────────────────────────
         SectionHeader(title = "Explore", icon = Icons.Filled.GridView)
@@ -121,13 +142,12 @@ private fun HeaderBanner() {
 }
 
 @Composable
-private fun ApodCard() {
+private fun ApodCard(apod: Apod) {
     GradientCard(modifier = Modifier.fillMaxWidth()) {
-        // Static APOD placeholder (API in Part 3)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
+                .height(200.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.radialGradient(
@@ -136,33 +156,50 @@ private fun ApodCard() {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "🌌", fontSize = 48.sp)
-                Text(
-                    text = "Pillars of Creation",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
+            if (apod.url.isNotBlank()) {
+                AsyncImage(
+                    model = apod.url,
+                    contentDescription = apod.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = "🌌", fontSize = 48.sp)
+                    Text(
+                        text = apod.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Pillars of Creation — James Webb",
+            text = apod.title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "2024-11-28",
+            text = apod.date,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "These towering columns of cosmic dust and gas, located in the Eagle Nebula 6,500 light-years away, are active star-forming regions beautifully captured by the James Webb Space Telescope.",
+            text = apod.explanation,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
+        apod.copyright?.let { copyright ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "© $copyright",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

@@ -12,20 +12,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.spaceexplorer.ui.model.SpaceEvent
 import com.example.spaceexplorer.ui.model.SpaceEventType
-import com.example.spaceexplorer.ui.state_holder.SpaceWeatherData
+import com.example.spaceexplorer.ui.state_holder.SpaceWeatherViewModel
 import com.example.spaceexplorer.ui.theme.*
+import com.example.spaceexplorer.ui.ui_elements.ErrorCard
+import com.example.spaceexplorer.ui.ui_elements.LoadingView
 import com.example.spaceexplorer.ui.ui_elements.SpaceCard
 
 @Composable
-fun SpaceWeatherScreen() {
+fun SpaceWeatherScreen(
+    viewModel: SpaceWeatherViewModel = hiltViewModel()
+) {
     var selectedFilter by remember { mutableStateOf<SpaceEventType?>(null) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     val filteredEvents = if (selectedFilter == null) {
-        SpaceWeatherData.sampleEvents
+        state.events
     } else {
-        SpaceWeatherData.sampleEvents.filter { it.type == selectedFilter }
+        state.events.filter { it.type == selectedFilter }
     }
 
     Column(
@@ -40,7 +47,7 @@ fun SpaceWeatherScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Solar activity & geomagnetic events",
+            text = "Solar activity & geomagnetic events from NASA DONKI",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -55,11 +62,20 @@ fun SpaceWeatherScreen() {
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(filteredEvents) { event ->
-                SpaceEventCard(event = event)
+        if (state.isLoading && state.events.isEmpty()) {
+            LoadingView(message = "Analyse de la météo spatiale (DONKI)...")
+        } else {
+            state.errorMessage?.let { error ->
+                ErrorCard(message = error, onRetry = { viewModel.loadEvents() })
+                Spacer(modifier = Modifier.height(12.dp))
             }
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(filteredEvents) { event ->
+                    SpaceEventCard(event = event)
+                }
+                item { Spacer(modifier = Modifier.height(80.dp)) }
+            }
         }
     }
 }

@@ -10,6 +10,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -17,19 +19,48 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.spaceexplorer.ui.state_holder.AsteroidData
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.spaceexplorer.ui.state_holder.AsteroidDetailViewModel
 import com.example.spaceexplorer.ui.theme.*
+import com.example.spaceexplorer.ui.ui_elements.ErrorCard
 import com.example.spaceexplorer.ui.ui_elements.GradientCard
 import com.example.spaceexplorer.ui.ui_elements.InfoRow
+import com.example.spaceexplorer.ui.ui_elements.LoadingView
 import com.example.spaceexplorer.ui.ui_elements.SpaceCard
 
 @Composable
-fun AsteroidDetailScreen(asteroidId: String, onBack: () -> Unit) {
-    val asteroid = AsteroidData.findById(asteroidId)
+fun AsteroidDetailScreen(
+    asteroidId: String,
+    onBack: () -> Unit,
+    viewModel: AsteroidDetailViewModel = hiltViewModel()
+) {
+    LaunchedEffect(asteroidId) {
+        viewModel.loadAsteroid(asteroidId)
+    }
+
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val asteroid = state.asteroid
+
+    if (state.isLoading && asteroid == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LoadingView(message = "Chargement des détails de l'astéroïde...")
+        }
+        return
+    }
 
     if (asteroid == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Asteroid not found")
+        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ErrorCard(
+                    message = state.errorMessage ?: "Astéroïde introuvable",
+                    onRetry = { viewModel.loadAsteroid(asteroidId) }
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onBack) {
+                    Text("Retour")
+                }
+            }
         }
         return
     }
@@ -120,7 +151,7 @@ fun AsteroidDetailScreen(asteroidId: String, onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 InfoRow("Relative Velocity", "%,.0f km/h".format(asteroid.relativeVelocityKmH))
                 InfoRow("Miss Distance", "%,.0f km".format(asteroid.missDistanceKm))
-                val moonDist = asteroid.missDistanceKm / 384_400
+                val moonDist = if (asteroid.missDistanceKm > 0) asteroid.missDistanceKm / 384_400 else 0.0
                 InfoRow("Miss Distance (Lunar)", "%.2f Lunar Distances".format(moonDist))
             }
 
@@ -128,8 +159,8 @@ fun AsteroidDetailScreen(asteroidId: String, onBack: () -> Unit) {
             SpaceCard(modifier = Modifier.fillMaxWidth()) {
                 Text("📏  Physical Characteristics", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                InfoRow("Min Diameter", "${asteroid.estimatedDiameterMinKm} km")
-                InfoRow("Max Diameter", "${asteroid.estimatedDiameterMaxKm} km")
+                InfoRow("Min Diameter", "${"%.3f".format(asteroid.estimatedDiameterMinKm)} km")
+                InfoRow("Max Diameter", "${"%.3f".format(asteroid.estimatedDiameterMaxKm)} km")
                 InfoRow("Avg Diameter", "%.3f km".format((asteroid.estimatedDiameterMinKm + asteroid.estimatedDiameterMaxKm) / 2))
             }
         }
