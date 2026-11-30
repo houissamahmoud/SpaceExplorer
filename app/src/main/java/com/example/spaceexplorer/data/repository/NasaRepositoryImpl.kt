@@ -24,33 +24,53 @@ class NasaRepositoryImpl @Inject constructor(
         get() = Constants.NASA_API_KEY.ifBlank { "DEMO_KEY" }
 
     override suspend fun getApod(): Apod {
-        val dto = apiService.getApod(apiKey = apiKey)
+        val dto = try {
+            apiService.getApod(apiKey = apiKey)
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() in listOf(404, 500, 502, 503)) {
+                val list = apiService.getRandomApod(apiKey = apiKey, count = 5)
+                list.firstOrNull {
+                    it.mediaType == "image" && !it.url.isNullOrBlank() && !it.url.contains("nasa-logo")
+                } ?: list.firstOrNull() ?: throw e
+            } else {
+                throw e
+            }
+        }
+        val safeUrl = (dto.url ?: "").replace("http://", "https://")
         return Apod(
             title = dto.title ?: "Image Astronomique du Jour",
             date = dto.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()),
             explanation = dto.explanation ?: "Aucune description disponible pour le moment.",
-            url = dto.url ?: "",
-            hdUrl = dto.hdurl,
+            url = safeUrl,
+            hdUrl = dto.hdurl?.replace("http://", "https://"),
             mediaType = dto.mediaType,
             copyright = dto.copyright
         )
     }
 
     override suspend fun getAsteroids(startDate: String?, endDate: String?): List<Asteroid> {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val now = Date()
-        val start = startDate ?: dateFormat.format(now)
-        val calendar = Calendar.getInstance().apply {
-            time = now
-            add(Calendar.DAY_OF_YEAR, 7)
+        val feedDto = try {
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val now = Date()
+            val start = startDate ?: dateFormat.format(now)
+            val calendar = Calendar.getInstance().apply {
+                time = now
+                add(Calendar.DAY_OF_YEAR, 7)
+            }
+            val end = endDate ?: dateFormat.format(calendar.time)
+            apiService.getAsteroidsFeed(
+                startDate = start,
+                endDate = end,
+                apiKey = apiKey
+            )
+        } catch (e: retrofit2.HttpException) {
+            // Fallback sans date (utilise la plage par défaut du serveur NASA)
+            apiService.getAsteroidsFeed(
+                startDate = null,
+                endDate = null,
+                apiKey = apiKey
+            )
         }
-        val end = endDate ?: dateFormat.format(calendar.time)
-
-        val feedDto = apiService.getAsteroidsFeed(
-            startDate = start,
-            endDate = end,
-            apiKey = apiKey
-        )
 
         val items = mutableListOf<Asteroid>()
         feedDto.nearEarthObjects?.values?.forEach { list ->
@@ -73,38 +93,46 @@ class NasaRepositoryImpl @Inject constructor(
 
     override suspend fun getSpaceWeatherEvents(): List<SpaceEvent> = coroutineScope {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val calendar = Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_YEAR, -30)
-        }
-        val thirtyDaysAgo = dateFormat.format(calendar.time)
+        val todayCal = Calendar.getInstance()
+        val endDate = dateFormat.format(todayCal.time)
+
+        val thirtyCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -30) }
+        val thirtyDaysAgo = dateFormat.format(thirtyCal.time)
+
+        val sevenCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -7) }
+        val sevenDaysAgo = dateFormat.format(sevenCal.time)
 
         val flaresDeferred = async {
             try {
-                apiService.getSolarFlares(startDate = thirtyDaysAgo, apiKey = apiKey)
-            } catch (e: Exception) {
+                apiService.getSolarFlares(startDate = thirtyDaysAgo, endDate = endDate, apiKey = apiKey)
+            } catch (e: retrofit2.HttpException) {
                 emptyList()
             }
         }
 
         val cmesDeferred = async {
             try {
-                apiService.getCmes(startDate = thirtyDaysAgo, apiKey = apiKey)
-            } catch (e: Exception) {
-                emptyList()
+                apiService.getCmes(startDate = thirtyDaysAgo, endDate = endDate, apiKey = apiKey)
+            } catch (e: retrofit2.HttpException) {
+                try {
+                    apiService.getCmes(startDate = sevenDaysAgo, endDate = endDate, apiKey = apiKey)
+                } catch (e2: retrofit2.HttpException) {
+                    emptyList()
+                }
             }
         }
 
         val stormsDeferred = async {
             try {
-                apiService.getGeomagneticStorms(startDate = thirtyDaysAgo, apiKey = apiKey)
-            } catch (e: Exception) {
+                apiService.getGeomagneticStorms(startDate = thirtyDaysAgo, endDate = endDate, apiKey = apiKey)
+            } catch (e: retrofit2.HttpException) {
                 emptyList()
             }
         }
 
-        val flares = flaresDeferred.await()
-        val cmes = cmesDeferred.await()
-        val storms = stormsDeferred.await()
+        val flares = flaresDeferred.await().take(25)
+        val cmes = cmesDeferred.await().take(25)
+        val storms = stormsDeferred.await().take(25)
 
         val events = mutableListOf<SpaceEvent>()
 

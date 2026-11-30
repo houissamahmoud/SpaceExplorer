@@ -41,10 +41,10 @@ fun PlanetsScreen(onPlanetClick: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(PlanetData.planets) { planet ->
+            items(PlanetData.planets, key = { it.id }) { planet ->
                 PlanetItem(planet = planet, onClick = { onPlanetClick(planet.id) })
             }
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }

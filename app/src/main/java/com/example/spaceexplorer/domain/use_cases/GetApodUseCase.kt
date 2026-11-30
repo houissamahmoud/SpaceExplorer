@@ -18,7 +18,12 @@ class GetApodUseCase @Inject constructor(
             val apod = repository.getApod()
             emit(Resource.Success(apod))
         } catch (e: HttpException) {
-            emit(Resource.Error(e.localizedMessage ?: "Erreur HTTP ${e.code()} lors de la récupération de l'APOD."))
+            val msg = if (e.code() == 429) {
+                "Quota DEMO_KEY NASA dépassé (HTTP 429). Ajoutez votre clé NASA dans local.properties."
+            } else {
+                e.localizedMessage ?: "Erreur HTTP ${e.code()} lors de la récupération de l'APOD."
+            }
+            emit(Resource.Error(msg))
         } catch (e: IOException) {
             emit(Resource.Error("Impossible de joindre le serveur. Vérifiez votre connexion internet."))
         } catch (e: Exception) {

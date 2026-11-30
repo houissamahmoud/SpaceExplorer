@@ -1,6 +1,7 @@
 package com.example.spaceexplorer.ui.ui_elements
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Star
@@ -9,7 +10,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.spaceexplorer.ui.Screen
 
@@ -20,10 +24,11 @@ data class BottomNavItem(
 )
 
 val bottomNavItems = listOf(
-    BottomNavItem("Home",     Icons.Filled.Home,        Screen.Home),
-    BottomNavItem("Asteroids",Icons.Filled.Star,        Screen.AsteroidList),
-    BottomNavItem("Weather",  Icons.Filled.Thunderstorm,Screen.SpaceWeather),
-    BottomNavItem("Planets",  Icons.Filled.Public,      Screen.Planets)
+    BottomNavItem("Home",      Icons.Filled.Home,         Screen.Home),
+    BottomNavItem("Asteroids", Icons.Filled.Star,         Screen.AsteroidList),
+    BottomNavItem("Weather",   Icons.Filled.Thunderstorm, Screen.SpaceWeather),
+    BottomNavItem("Planets",   Icons.Filled.Public,       Screen.Planets),
+    BottomNavItem("Favorites", Icons.Filled.Favorite,     Screen.Favorites)
 )
 
 @Composable
@@ -40,7 +45,9 @@ fun SpaceBottomNavBar(navController: NavController) {
                 onClick = {
                     if (currentRoute != item.screen.route) {
                         navController.navigate(item.screen.route) {
-                            popUpTo(Screen.Home.route) { saveState = true }
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
                             launchSingleTop = true
                             restoreState = true
                         }
@@ -49,7 +56,15 @@ fun SpaceBottomNavBar(navController: NavController) {
                 icon = {
                     Icon(imageVector = item.icon, contentDescription = item.label)
                 },
-                label = { Text(text = item.label) },
+                label = {
+                    Text(
+                        text = item.label,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor   = MaterialTheme.colorScheme.primary,
                     selectedTextColor   = MaterialTheme.colorScheme.primary,

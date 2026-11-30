@@ -29,10 +29,12 @@ fun SpaceWeatherScreen(
     var selectedFilter by remember { mutableStateOf<SpaceEventType?>(null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val filteredEvents = if (selectedFilter == null) {
-        state.events
-    } else {
-        state.events.filter { it.type == selectedFilter }
+    val filteredEvents = remember(state.events, selectedFilter) {
+        if (selectedFilter == null) {
+            state.events
+        } else {
+            state.events.filter { it.type == selectedFilter }
+        }
     }
 
     Column(
@@ -65,16 +67,20 @@ fun SpaceWeatherScreen(
         if (state.isLoading && state.events.isEmpty()) {
             LoadingView(message = "Analyse de la météo spatiale (DONKI)...")
         } else {
+            if (state.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             state.errorMessage?.let { error ->
                 ErrorCard(message = error, onRetry = { viewModel.loadEvents() })
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(filteredEvents) { event ->
+                items(filteredEvents, key = { it.id }) { event ->
                     SpaceEventCard(event = event)
                 }
-                item { Spacer(modifier = Modifier.height(80.dp)) }
+                item { Spacer(modifier = Modifier.height(16.dp)) }
             }
         }
     }

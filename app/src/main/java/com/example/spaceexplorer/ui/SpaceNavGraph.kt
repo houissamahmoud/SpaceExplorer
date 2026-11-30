@@ -1,6 +1,7 @@
 package com.example.spaceexplorer.ui
 
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -10,15 +11,25 @@ import com.example.spaceexplorer.ui.screens.*
 
 @Composable
 fun SpaceNavGraph(navController: NavHostController) {
+    val navigateTopLevel: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Screen.Home.route
     ) {
         composable(Screen.Home.route) {
             HomeScreen(
-                onNavigateToAsteroids = { navController.navigate(Screen.AsteroidList.route) },
-                onNavigateToWeather   = { navController.navigate(Screen.SpaceWeather.route) },
-                onNavigateToPlanets   = { navController.navigate(Screen.Planets.route) }
+                onNavigateToAsteroids = { navigateTopLevel(Screen.AsteroidList.route) },
+                onNavigateToWeather   = { navigateTopLevel(Screen.SpaceWeather.route) },
+                onNavigateToPlanets   = { navigateTopLevel(Screen.Planets.route) }
             )
         }
 
@@ -62,6 +73,10 @@ fun SpaceNavGraph(navController: NavHostController) {
                 planetId = id,
                 onBack   = { navController.popBackStack() }
             )
+        }
+
+        composable(Screen.Favorites.route) {
+            FavoritesScreen()
         }
     }
 }

@@ -30,6 +30,7 @@ fun SpaceCard(
     ) {
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .background(
                     brush = Brush.linearGradient(gradientColors),
                     shape = RoundedCornerShape(cornerRadius)

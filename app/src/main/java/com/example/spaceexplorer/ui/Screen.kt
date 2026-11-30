@@ -11,4 +11,5 @@ sealed class Screen(val route: String) {
     data object PlanetDetail : Screen("planet_detail/{planetId}") {
         fun createRoute(id: String) = "planet_detail/$id"
     }
+    data object Favorites    : Screen("favorites")
 }

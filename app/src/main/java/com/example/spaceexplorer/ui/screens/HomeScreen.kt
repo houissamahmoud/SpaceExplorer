@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.example.spaceexplorer.domain.model.Apod
 import com.example.spaceexplorer.ui.state_holder.HomeViewModel
 import com.example.spaceexplorer.ui.theme.*
@@ -63,6 +63,9 @@ fun HomeScreen(
         if (apodState.isLoading && apodState.apod == null) {
             LoadingView(message = "Chargement de l'APOD NASA...")
         } else {
+            if (apodState.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
             apodState.errorMessage?.let { error ->
                 ErrorCard(message = error, onRetry = { viewModel.loadApod() })
             }
@@ -74,11 +77,15 @@ fun HomeScreen(
         // ── Quick access cards ────────────────────────────────────────────
         SectionHeader(title = "Explore", icon = Icons.Filled.GridView)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             QuickAccessCard(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
                 icon = Icons.Filled.Star,
                 title = "Asteroids",
                 subtitle = "Near-Earth objects",
@@ -86,9 +93,11 @@ fun HomeScreen(
                 onClick = onNavigateToAsteroids
             )
             QuickAccessCard(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
                 icon = Icons.Filled.Thunderstorm,
-                title = "Space\nWeather",
+                title = "Space Weather",
                 subtitle = "Solar activity",
                 gradient = listOf(SpacePurple.copy(alpha = 0.5f), SpaceSurface),
                 onClick = onNavigateToWeather
@@ -156,12 +165,33 @@ private fun ApodCard(apod: Apod) {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (apod.url.isNotBlank()) {
-                AsyncImage(
+            if (apod.url.isNotBlank() && apod.mediaType != "video") {
+                SubcomposeAsyncImage(
                     model = apod.url,
                     contentDescription = apod.title,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    loading = {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    },
+                    error = {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(text = "🌌", fontSize = 48.sp)
+                                Text(
+                                    text = apod.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 )
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

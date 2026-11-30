@@ -3,7 +3,9 @@ package com.example.spaceexplorer.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -25,12 +27,13 @@ class MainActivity : ComponentActivity() {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
-                // Show bottom bar only on top-level screens
+                // Show bottom bar on all top-level screens including Favorites
                 val showBottomBar = currentRoute in listOf(
                     Screen.Home.route,
                     Screen.AsteroidList.route,
                     Screen.SpaceWeather.route,
-                    Screen.Planets.route
+                    Screen.Planets.route,
+                    Screen.Favorites.route
                 )
 
                 Surface(
@@ -43,10 +46,14 @@ class MainActivity : ComponentActivity() {
                                 SpaceBottomNavBar(navController = navController)
                             }
                         }
-                    ) { _ ->
-                        // innerPadding is intentionally ignored; each screen manages its own
-                        // bottom spacing with an 80.dp Spacer to avoid being clipped by the nav bar.
-                        SpaceNavGraph(navController = navController)
+                    ) { innerPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            SpaceNavGraph(navController = navController)
+                        }
                     }
                 }
             }

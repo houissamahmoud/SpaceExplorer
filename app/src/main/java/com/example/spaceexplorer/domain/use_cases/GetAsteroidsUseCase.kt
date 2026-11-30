@@ -18,7 +18,12 @@ class GetAsteroidsUseCase @Inject constructor(
             val asteroids = repository.getAsteroids(startDate, endDate)
             emit(Resource.Success(asteroids))
         } catch (e: HttpException) {
-            emit(Resource.Error(e.localizedMessage ?: "Erreur HTTP ${e.code()} lors de la récupération des astéroïdes."))
+            val msg = if (e.code() == 429) {
+                "Quota DEMO_KEY NASA dépassé (HTTP 429). Ajoutez votre clé NASA dans local.properties."
+            } else {
+                e.localizedMessage ?: "Erreur HTTP ${e.code()} lors de la récupération des astéroïdes."
+            }
+            emit(Resource.Error(msg))
         } catch (e: IOException) {
             emit(Resource.Error("Impossible de joindre le serveur. Vérifiez votre connexion internet."))
         } catch (e: Exception) {

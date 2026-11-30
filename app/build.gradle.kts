@@ -89,6 +89,11 @@ dependencies {
     // Coil for remote images
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Room (SQLite local database)
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
+
     // Tests
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

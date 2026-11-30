@@ -12,6 +12,12 @@ interface NasaApiService {
         @Query("api_key") apiKey: String
     ): ApodDto
 
+    @GET("planetary/apod")
+    suspend fun getRandomApod(
+        @Query("api_key") apiKey: String,
+        @Query("count") count: Int = 1
+    ): List<ApodDto>
+
     @GET("neo/rest/v1/feed")
     suspend fun getAsteroidsFeed(
         @Query("start_date") startDate: String? = null,

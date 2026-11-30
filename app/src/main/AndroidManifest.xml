@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:label="Space Explorer"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity

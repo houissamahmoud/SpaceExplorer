@@ -55,19 +55,23 @@ fun AsteroidListScreen(
         if (state.isLoading && state.asteroids.isEmpty()) {
             LoadingView(message = "Recherche des astéroïdes géocroiseurs...")
         } else {
+            if (state.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             state.errorMessage?.let { error ->
                 ErrorCard(message = error, onRetry = { viewModel.loadAsteroids() })
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(state.asteroids) { asteroid ->
+                items(state.asteroids, key = { it.id }) { asteroid ->
                     AsteroidItem(
                         asteroid = asteroid,
                         onClick = { onAsteroidClick(asteroid.id) }
                     )
                 }
-                item { Spacer(modifier = Modifier.height(80.dp)) }
+                item { Spacer(modifier = Modifier.height(16.dp)) }
             }
         }
     }
